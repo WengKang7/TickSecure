@@ -69,12 +69,12 @@
             const current=++version,uid=window.tsCurrentUser.uid;data=null;last=null;el('sales-export').disabled=true;el('sales-generate').disabled=true;el('sales-message').textContent='Loading report and current availability…';
             try{
                 const [events,bookings,tickets]=await Promise.all([window.tsEvents.getOrganizerEvents(),window.tsBookings.getBookings(),window.tsTickets.getTickets()]);
-                const published=events.filter(e=>e.status==='PUBLISHED'),availability=[];
+                const published=events.filter(e=>T.norm(e.status)==='PUBLISHED'),availability=[];
                 for(let i=0;i<published.length;i+=4)availability.push(...await Promise.all(published.slice(i,i+4).map(e=>window.tsEvents.getEventAvailability(e.id))));
                 if(current!==version||!allowed()||window.tsCurrentUser.uid!==uid)return;
                 if(availability.some(a=>!Number.isInteger(a.remaining)||!Number.isInteger(a.reserved)))throw Error('Availability response is incomplete. Refresh after the backend is updated.');
                 data={events,bookings,tickets,availability};
-                T.options(el('sales-event'),new Map([...events.map(e=>[e.id,e.name||e.id]),...bookings.filter(b=>!events.some(e=>e.id===b.eventId)).map(b=>[b.eventId,b.eventName||b.eventId])]),'All events');render();
+                T.options(el('sales-event'),new Map(published.map(e=>[e.id,e.name||e.id])),'All events');render();
             }catch(error){if(current!==version||!allowed())return;data=null;last=null;el('sales-message').textContent=`Unable to load report: ${error.message}. Select Generate Report to retry.`;
                 for(const id of ['kpi-available','kpi-reserved','kpi-sold','kpi-revenue','perf-success','perf-failed','perf-verified','perf-unverified'])el(id).textContent='Unavailable';
                 for(const id of ['sales-days','sales-records','sales-chart','sales-categories'])el(id).innerHTML='';
