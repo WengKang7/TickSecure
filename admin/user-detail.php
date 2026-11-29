@@ -3,7 +3,7 @@ require_once __DIR__ . '/../shared/ui.php';
 ob_start();
 ?>
 
-<?=ts_page_head('Loading...', ' ', '<button id="btn-inactivate" class="ts-btn ts-btn-secondary" style="display:none;">Inactivate Account</button> <button id="btn-toggle-status" class="ts-btn ts-btn-danger" style="display:none;">Delete Account</button>')?>
+<?=ts_page_head('Loading...', ' ', '<button id="btn-inactivate" class="ts-btn ts-btn-secondary" style="display:none;">Inactivate Account</button>')?>
 <div id="user-detail-container" style="display:none;">
     <div class="mb-24"><a class="ts-btn ts-btn-secondary" id="account-edit-link">Edit account</a></div>
     <div class="ts-grid-2">
@@ -108,25 +108,23 @@ window.addEventListener('ts-auth-ready', async () => {
             
             if (user.walletAddress) document.getElementById('val-wallet').textContent = user.walletAddress;
 
-            const btn = document.getElementById('btn-toggle-status');
             const inactive = document.getElementById('btn-inactivate');
             const manageable = ['buyer', 'organizer'].includes(user.role) && user.status !== 'deleted';
-            btn.style.display = inactive.style.display = manageable ? 'inline-flex' : 'none';
+            inactive.style.display = manageable ? 'inline-flex' : 'none';
             accountLink.hidden = !manageable;
             const reactivating = ['inactive', 'suspended'].includes(user.status);
             inactive.textContent = reactivating ? 'Reactivate Account' : 'Inactivate Account';
             const runAction = async (button, action) => {
-                if (btn.disabled || inactive.disabled) return;
-                btn.disabled = inactive.disabled = true;
+                if (inactive.disabled) return;
+                inactive.disabled = true;
                 try {
                     const decision = await window.tsAdminConfirm(action, user.fullName || user.email || 'Selected account', [['Email', user.email || 'Not provided']]);
                     if (!decision) return;
                     await window.tsUsers[action](userId);
                     await loadUser();
                 } catch (error) { alert(error.message || 'The account could not be updated.'); }
-                finally { btn.disabled = inactive.disabled = false; }
+                finally { inactive.disabled = false; }
             };
-            btn.onclick = () => runAction(btn, 'deleteUser');
             inactive.onclick = () => runAction(inactive, reactivating ? 'reactivateUser' : 'inactivateUser');
         } catch (err) {
             console.error(err);

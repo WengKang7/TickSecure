@@ -88,7 +88,8 @@ function backend_blockchain_is_enabled(): bool
 
 function backend_accounts_is_enabled(): bool
 {
-    return getenv('TICKSECURE_PHP_ACCOUNTS') === '1' && backend_is_loopback_request();
+    return (getenv('TICKSECURE_PHP_ACCOUNTS') === '1' && backend_is_loopback_request())
+        || getenv('TICKSECURE_HOSTED_ACCOUNTS') === '1';
 }
 
 function backend_event_review_is_enabled(): bool

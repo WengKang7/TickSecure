@@ -77,7 +77,7 @@ export async function invokeTrustedBackend(request, config) {
     const hostedCheckout = window.location.hostname === 'ticksecure.onrender.com'
         && window.tsFirebase?.emulator?.enabled !== true
         && ['checkPasswordResetEmail', 'getSeatWaitlistOffers', 'createNotification', 'getEventAvailability', 'getSeatMap', 'joinSeatWaitlist', 'leaveSeatWaitlist', 'holdSelectedSeats', 'reserveSeats', 'releaseSeatReservation', 'checkout',
-            'submitEventForReview', 'checkEventContent', 'moderateEvent', 'transferTicket', 'getTicketTransfers',
+            'submitEventForReview', 'checkEventContent', 'moderateEvent', 'manageAdminAccount', 'transferTicket', 'getTicketTransfers',
             'createResaleListing', 'updateResalePrice', 'cancelResaleListing', 'suspendResaleListing', 'purchaseResale',
             'getBlockchainSettings', 'configureBlockchain', 'prepareBlockchainOperation', 'verifyBlockchainOperation',
             'getBuyerBlockchainOperations', 'getOrganizerBlockchainOperations', 'getDemoFundingSettings',

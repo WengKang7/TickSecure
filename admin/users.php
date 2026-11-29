@@ -129,7 +129,6 @@ function renderUsers() {
         const roleTone = user.role === 'organizer' ? 'warning' : 'neutral';
         let action = '';
         if (user.status !== 'deleted') {
-            action = `<button class="ts-btn ts-btn-secondary ts-btn-sm text-error" data-user-action="delete" data-id="${esc(user.id)}">Delete</button>`;
             if (['inactive', 'suspended'].includes(user.status)) action += `<button class="ts-btn ts-btn-secondary ts-btn-sm" data-user-action="reactivate" data-id="${esc(user.id)}">Reactivate</button>`;
         }
         return `<tr>
@@ -191,13 +190,12 @@ tbody.addEventListener('click', async event => {
     const user = allUsers.find(item => item.id === button.dataset.id);
     if (!user) return;
     const action = button.dataset.userAction;
-    if (!['delete', 'reactivate'].includes(action)) return;
-    const decision = await window.tsAdminConfirm(action === 'delete' ? 'deleteUser' : 'reactivateUser', user.fullName || user.email || 'Selected account', [['Email', user.email || 'Not provided']]);
+    if (action !== 'reactivate') return;
+    const decision = await window.tsAdminConfirm('reactivateUser', user.fullName || user.email || 'Selected account', [['Email', user.email || 'Not provided']]);
     if (!decision) return;
     button.disabled = true;
     try {
-        if (action === 'delete') await window.tsUsers.deleteUser(user.id);
-        else await window.tsUsers.reactivateUser(user.id);
+        await window.tsUsers.reactivateUser(user.id);
         // Reload data without resetting the current search or dropdown choices.
         await loadUsers();
     } catch (error) {

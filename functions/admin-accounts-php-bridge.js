@@ -16,12 +16,13 @@ process.stdin.on('end', async () => {
         if (credentials.toLowerCase().startsWith(webroot.toLowerCase() + path.sep)) throw Error('Credentials must remain outside the web root.');
         initializeApp({ projectId: request.projectId, credential: cert(JSON.parse(fs.readFileSync(credentials, 'utf8'))) });
         db = getFirestore();
+        db.settings({ preferRest: true });
         const fail = (code, message) => { throw Object.assign(Error(message), { code }); };
         const result = await createAdminAccountService(db, getAuth(), { fail }).manage(request.uid, request.data);
         process.stdout.write(JSON.stringify({ data: result }));
     } catch (error) {
         const known = ['permission-denied', 'not-found', 'invalid-argument', 'failed-precondition'];
-        process.stdout.write(JSON.stringify({ error: { code: known.includes(error.code) ? error.code : 'unavailable', message: known.includes(error.code) ? error.message : 'Account management is unavailable. Check the local server setup.' } }));
+        process.stdout.write(JSON.stringify({ error: { code: known.includes(error.code) ? error.code : 'unavailable', message: known.includes(error.code) ? error.message : 'Account management is unavailable. Ask the administrator to check the server configuration.' } }));
         process.exitCode = 1;
     } finally { if (db) await db.terminate(); }
 });
