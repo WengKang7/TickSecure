@@ -2,6 +2,19 @@
 require_once __DIR__ . '/../shared/ui.php';
 ob_start();
 ?>
+<style>
+.ts-resale-row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; white-space: nowrap; }
+#resale-details { width: min(760px, calc(100vw - 32px)); max-height: 85vh; overflow: auto; border: 1px solid #ddd; border-radius: 16px; padding: 24px; }
+#resale-details::backdrop { background: rgb(0 0 0 / 45%); }
+#resale-details h2 { font-size: 24px; margin: 0 0 8px; }
+#resale-details h3 { font-size: 17px; margin: 24px 0 8px; }
+#resale-details dl { margin: 0; }
+#resale-details .ts-resale-detail-row { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid #eee; }
+#resale-details dt { color: #586579; }
+#resale-details dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+#resale-details form { display: flex; justify-content: flex-end; margin-top: 24px; }
+@media (max-width: 480px) { #resale-details .ts-resale-detail-row { grid-template-columns: 1fr; gap: 4px; } }
+</style>
 
 <?=ts_page_head('Resale Monitoring', 'Review marketplace listings, policy compliance, and enforcement actions for your own events.', '<button class="ts-btn ts-btn-secondary" type="button" id="resale-refresh">Refresh</button>')?>
 <div class="ts-grid-3 mb-24">
@@ -45,7 +58,7 @@ ob_start();
                     <th>Maximum</th>
                     <th>Status</th>
                     <th>Risk</th>
-                    <th></th>
+                    <th>Actions</th>
                 </tr>
             </thead>
             <tbody id="resale-table-body">
@@ -54,6 +67,13 @@ ob_start();
         </table>
     </div>
 </div>
+
+<dialog id="resale-details" aria-labelledby="resale-details-title">
+    <h2 id="resale-details-title">Resale transaction details</h2>
+    <p class="small secondary">Recorded marketplace information for your event. Ticket payments are simulated.</p>
+    <div id="resale-details-content"></div>
+    <form method="dialog"><button type="submit" class="ts-btn ts-btn-primary">Close</button></form>
+</dialog>
 
 <script type="module">
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -79,6 +99,10 @@ const abbreviated = value => {
 
 let resaleViewVersion = 0;
 window.addEventListener('ts-auth-ready', async authEvent => {
+    const detailsDialog = document.getElementById('resale-details');
+    const detailsContent = document.getElementById('resale-details-content');
+    if (detailsDialog.open) detailsDialog.close();
+    detailsContent.replaceChildren();
     const version = ++resaleViewVersion;
     const profile = authEvent.detail;
     if (profile?.role !== 'organizer' || profile.status !== 'active') return;
@@ -90,6 +114,35 @@ window.addEventListener('ts-auth-ready', async authEvent => {
     const riskFilter = document.getElementById('resale-risk-filter');
     const refreshButton = document.getElementById('resale-refresh');
     let listings = [];
+
+    const recorded = value => value === undefined || value === null || value === '' ? 'Not recorded' : String(value);
+    const recordedMoney = value => value === undefined || value === null || value === '' || !Number.isFinite(Number(value)) ? 'Not recorded' : currency(value);
+    const recordedDate = value => {
+        if (!value) return 'Not recorded';
+        const date = typeof value.toDate === 'function' ? value.toDate() : new Date(value);
+        return Number.isNaN(date.getTime()) ? 'Not recorded' : date.toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur' });
+    };
+    const detailSection = (title, fields) => `<h3>${escapeHtml(title)}</h3><dl>${fields.map(([label, value]) => `<div class="ts-resale-detail-row"><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(recorded(value))}</dd></div>`).join('')}</dl>`;
+    const showDetails = listing => {
+        if (!current() || listing.organizerUid !== profile.uid) return;
+        detailsContent.innerHTML = detailSection('Event and ticket', [
+            ['Listing ID', listing.id], ['Event', listing.eventName], ['Event ID', listing.eventId],
+            ['Ticket ID', listing.ticketId], ['Category', listing.categoryName], ['Section', listing.sectionId], ['Seat', listing.seatId]
+        ]) + detailSection('Seller and buyer', [
+            ['Seller account ID', listing.sellerUid], ['Seller wallet', listing.sellerWallet],
+            ['Buyer account ID', listing.buyerUid || 'No buyer recorded'], ['Buyer wallet', listing.buyerWallet]
+        ]) + detailSection('Pricing and policy', [
+            ['Original ticket price', recordedMoney(listing.originalPrice)], ['Resale ticket price', recordedMoney(listing.resalePrice)],
+            ['Maximum allowed price', recordedMoney(listing.maxAllowedPrice)], ['Recorded compliance', listing.ruleCompliance],
+            ['Risk flag', listing.riskFlag || 'No risk flag recorded'],
+            ['Suspension reason', String(listing.status).toUpperCase() === 'SUSPENDED' ? listing.riskFlag : 'Not applicable']
+        ]) + detailSection('Status and dates', [
+            ['Listing status', listing.status], ['Recorded payment status', listing.paymentStatus],
+            ['Listed (Malaysia time)', recordedDate(listing.createdAt)], ['Last updated (Malaysia time)', recordedDate(listing.updatedAt)],
+            ['Completed (Malaysia time)', recordedDate(listing.completedAt)]
+        ]);
+        detailsDialog.showModal();
+    };
 
     const isFlagged = listing => {
         const compliance = String(listing.ruleCompliance || '').toUpperCase();
@@ -159,11 +212,18 @@ window.addEventListener('ts-auth-ready', async authEvent => {
                     <td>${listing.maxAllowedPrice ? currency(listing.maxAllowedPrice) : 'Not configured'}</td>
                     <td><span class="ts-chip ts-chip-${statusTone}">${escapeHtml(status)}</span></td>
                     <td><span class="ts-chip ts-chip-${riskTone}">${escapeHtml(riskLabel)}</span></td>
-                    <td>${status === 'ACTIVE'
+                    <td><div class="ts-resale-row-actions"><button class="ts-btn ts-btn-secondary ts-btn-sm action-details" type="button" data-id="${escapeHtml(listing.id)}">Show details</button>${status === 'ACTIVE'
                         ? `<button class="ts-btn ts-btn-danger ts-btn-sm action-suspend" type="button" data-id="${escapeHtml(listing.id)}">Suspend</button>`
-                        : '<span class="small secondary">—</span>'}</td>
+                        : ''}</div></td>
                 </tr>`;
         }).join('');
+
+        tableBody.querySelectorAll('.action-details').forEach(button => {
+            button.addEventListener('click', () => {
+                const listing = listings.find(item => item.id === button.dataset.id);
+                if (listing) showDetails(listing);
+            });
+        });
 
         tableBody.querySelectorAll('.action-suspend').forEach(button => {
             button.addEventListener('click', async () => {
@@ -197,6 +257,8 @@ window.addEventListener('ts-auth-ready', async authEvent => {
 
     const loadListings = async () => {
         if (!current()) return;
+        if (detailsDialog.open) detailsDialog.close();
+        detailsContent.replaceChildren();
         tableBody.innerHTML = '<tr><td colspan="10" class="text-center secondary" style="padding:40px">Loading…</td></tr>';
         refreshButton.disabled = true;
         try {

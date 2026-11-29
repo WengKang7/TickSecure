@@ -24,7 +24,7 @@
             async load(){const [bookings,tickets]=await Promise.all([window.tsBookings.getBookings(),window.tsTickets.getTickets()]);const byId=new Map(bookings.map(b=>[b.id,b]));return tickets.map(t=>{const b=byId.get(t.bookingId);return {...t,buyer:t.ownerUid===b?.buyerUid?(b.buyerName||t.ownerUid):(t.ownerUid||'Unknown'),category:t.categoryName||t.category||'N/A',wallet:t.walletAddress||t.ownerWallet||'Unassigned'};});},
             loaded(rows){T.options(el('list-category'),rows.map(t=>t.category),'All categories');},
             filter:t=>(!value('list-category')||t.category===value('list-category'))&&(!value('list-status')||(value('list-status')==='USED'?t.status==='USED':t.status!=='USED'))&&matches([t.buyer,t.bookingId,t.id,t.wallet,t.eventName,t.seatId,seatLabel(t)]),
-            row:t=>'<tr>'+cells([t.buyer,t.bookingId,t.id,t.category,seatLabel(t),t.wallet,t.status==='USED'?'Verified':`Unverified (${t.status||'unknown'})`])+'</tr>',
+            row:t=>'<tr>'+cells([t.buyer,t.bookingId,t.id,t.category,seatLabel(t),t.wallet,t.status==='USED'?'Verified':'Unverified'])+'</tr>',
             after(rows){const used=rows.filter(t=>t.status==='USED').length;el('list-summary').textContent=`${used} verified · ${rows.length-used} unverified · ${rows.length} tickets`;}
         },
         audit:{role:'admin',columns:7,controls:['list-search','list-role','list-activity','list-date'],exportButton:'list-export',filename:'ticksecure-audit.csv',
