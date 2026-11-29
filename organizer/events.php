@@ -3,6 +3,14 @@ require_once __DIR__ . '/../shared/ui.php';
 ob_start();
 ?>
 
+<style>
+.ts-organizer-events-table th,
+.ts-organizer-events-table td { vertical-align: middle; }
+.ts-organizer-events-table .ts-event-actions-cell { width: 1%; white-space: nowrap; text-align: right; }
+.ts-organizer-events-table .ts-event-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: nowrap; gap: 8px; min-width: 180px; }
+.ts-organizer-events-table .ts-event-actions .ts-btn { flex: 0 0 auto; margin: 0; min-width: 72px; }
+</style>
+
 <?=ts_page_head('My Events', 'Create, submit and manage your organization’s concert events.', '<a class="ts-btn ts-btn-primary" href="event-new.php">'.ts_icon('plus').' Create Event</a>')?>
 <div class="ts-card">
     <div class="ts-filter-bar">
@@ -19,7 +27,7 @@ ob_start();
         </select>
     </div>
     <div class="ts-table-wrap">
-        <table class="ts-table">
+        <table class="ts-table ts-organizer-events-table">
             <thead>
                 <tr>
                     <th>Event</th>
@@ -29,7 +37,7 @@ ob_start();
                     <th>Status</th>
                     <th>Tickets Sold</th>
                     <th>Updated</th>
-                    <th></th>
+                    <th class="ts-event-actions-cell">Actions</th>
                 </tr>
             </thead>
             <tbody id="events-table-body">
@@ -140,7 +148,7 @@ window.addEventListener('ts-auth-ready', async () => {
                 const sold = bookingStats.get(e.id)?.sold || 0;
                 const eventId = encodeURIComponent(e.id);
                 const actions = statusStr === 'DRAFT'
-                    ? `<div class="ts-table-actions"><a class="ts-btn ts-btn-secondary ts-btn-sm" href="event-new.php?id=${eventId}">Edit Draft</a><button class="ts-btn ts-btn-danger ts-btn-sm" type="button" data-delete-event="${eventId}">Delete</button></div>`
+                    ? `<a class="ts-btn ts-btn-secondary ts-btn-sm" href="event-new.php?id=${eventId}">Edit Draft</a><button class="ts-btn ts-btn-danger ts-btn-sm" type="button" data-delete-event="${eventId}">Delete</button>`
                     : `<a class="ts-btn ts-btn-secondary ts-btn-sm" href="event-detail.php?id=${eventId}">Open</a>`;
                 const reviseAction = statusStr === 'REJECTED'
                     ? `<button class="ts-btn ts-btn-primary ts-btn-sm" type="button" data-revise-event="${eventId}">Revise</button>` : '';
@@ -154,7 +162,7 @@ window.addEventListener('ts-auth-ready', async () => {
                         <td>${statusHtml}</td>
                         <td>${sold.toLocaleString()} / ${totalAllocated.toLocaleString()}</td>
                         <td>${updated}</td>
-                        <td>${actions} ${reviseAction}</td>
+                        <td class="ts-event-actions-cell"><div class="ts-event-actions">${actions}${reviseAction}</div></td>
                     </tr>
                 `;
             }).join('');
