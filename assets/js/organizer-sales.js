@@ -26,6 +26,25 @@
             days:[...days.values()].sort((a,b)=>a.day.localeCompare(b.day)),categories:[...categories].map(([name,total])=>({name,total,percent:faceValue?total/faceValue*100:0})),
             available:inventory.reduce((sum,a)=>sum+T.number(a.remaining),0),reserved:inventory.reduce((sum,a)=>sum+T.number(a.reserved),0)};
     }
+    function salesChart(days){
+        const recorded=days.filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d.day));
+        if(!recorded.length)return '<p class="secondary">No dated confirmed sales to chart.</p>';
+        const end=new Date(recorded[recorded.length-1].day+'T00:00:00Z');
+        const start=new Date(Math.max(new Date(recorded[0].day+'T00:00:00Z').getTime(),end.getTime()-30*86400000));
+        const byDay=new Map(recorded.map(d=>[d.day,d])),series=[];
+        for(let time=start.getTime();time<=end.getTime();time+=86400000){const day=new Date(time).toISOString().slice(0,10);series.push(byDay.get(day)||{day,total:0,count:0});}
+        const width=Math.max(600,series.length*92+85),height=300,left=80,top=32,bottom=240;
+        const peak=Math.max(1,...series.map(d=>d.total)),step=10**Math.floor(Math.log10(peak));
+        const maximum=Math.ceil(peak/step)*step,slot=(width-left-16)/series.length;
+        const dateLabel=day=>new Date(day+'T00:00:00Z').toLocaleDateString('en-GB',{day:'2-digit',month:'short',timeZone:'UTC'});
+        const ticks=Array.from({length:5},(_,i)=>{const value=maximum*i/4,y=bottom-(bottom-top)*i/4;return `<line x1="${left}" y1="${y}" x2="${width-16}" y2="${y}" stroke="#e5e7eb"/><text x="${left-10}" y="${y+4}" text-anchor="end">${value.toLocaleString('en-MY',{maximumFractionDigits:2})}</text>`;}).join('');
+        const bars=series.map((d,i)=>{const x=left+i*slot+slot/2,h=Math.max(0,d.total)/maximum*(bottom-top),label=`${d.day}: ${T.money(d.total)}, ${d.count} confirmed bookings`;return `<g><rect x="${x-18}" y="${bottom-h}" width="36" height="${h}" rx="5" fill="#111111"><title>${T.esc(label)}</title></rect><text x="${x}" y="${Math.max(16,bottom-h-9)}" text-anchor="middle" class="ts-sales-value">${T.esc(T.money(d.total))}</text><text x="${x}" y="${bottom+24}" text-anchor="middle">${dateLabel(d.day)}</text></g>`;}).join('');
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Daily simulated checkout totals in RM, ${series[0].day} to ${series[series.length-1].day}. Exact totals and booking counts are in the table below."><text x="${left}" y="16">RM</text>${ticks}${bars}</svg>`;
+    }
+    function categoryRows(categories){
+        if(!categories.length)return '<p class="secondary">No ticket revenue in this period.</p>';
+        return '<div class="ts-sales-category-head"><span>Category</span><span>Ticket revenue</span><span>Share</span></div>'+categories.slice().sort((a,b)=>b.total-a.total).map(c=>`<div class="ts-sales-category"><div class="ts-sales-category-values"><strong>${T.esc(c.name)}</strong><span>${T.money(c.total)}</span><span>${c.percent.toFixed(1)}%</span></div><div class="ts-sales-share-track" aria-hidden="true"><span style="width:${Math.max(0,Math.min(100,c.percent))}%"></span></div></div>`).join('');
+    }
     function mount(){
         const el=id=>document.getElementById(id);if(!el('sales-generate'))return;
         const allowed=()=>window.tsCurrentUser?.role==='organizer'&&window.tsCurrentUser?.status==='active';
@@ -39,11 +58,10 @@
                 for(const [id,value] of [['kpi-available',r.available],['kpi-reserved',r.reserved],['kpi-sold',r.sold],['perf-success',r.confirmed.length],['perf-failed',r.failed],['perf-verified',r.verified],['perf-unverified',r.unverified]])el(id).textContent=value.toLocaleString();
                 el('kpi-revenue').textContent=T.money(r.revenue);
                 el('sales-days').innerHTML=r.days.map(d=>`<tr><td>${T.esc(d.day)}</td><td>${d.count}</td><td>${T.money(d.total)}</td></tr>`).join('')||'<tr><td colspan="3">No confirmed sales in this period.</td></tr>';
-                const chart=r.days.slice(-31),maximum=Math.max(1,...chart.map(d=>d.total));
-                el('sales-chart').innerHTML=chart.map(d=>`<span class="ts-bar" title="${T.esc(d.day)}: ${T.money(d.total)}" style="height:${Math.max(2,d.total/maximum*170)}px"></span>`).join('');
-                el('sales-categories').innerHTML=r.categories.map(c=>`<div class="ts-summary-row"><span>${T.esc(c.name)}</span><strong>${T.money(c.total)} (${c.percent.toFixed(1)}%)</strong></div>`).join('')||'<p>No ticket revenue in this period.</p>';
+                el('sales-chart').innerHTML=salesChart(r.days);
+                el('sales-categories').innerHTML=categoryRows(r.categories);
                 el('sales-records').innerHTML=r.rows.map(b=>`<tr><td>${T.esc(b.bookingNumber||b.id)}</td><td>${T.esc(b.eventName||data.events.find(e=>e.id===b.eventId)?.name||b.eventId)}</td><td>${T.esc(T.dateText(b.createdAt||b.updatedAt))}</td><td>${quantity(b)}</td><td>${T.money(b.totalAmount)}</td><td>${T.esc(b.status)}</td></tr>`).join('')||'<tr><td colspan="6">No bookings match these filters.</td></tr>';
-                el('sales-message').textContent=`Report updated. ${r.rows.length} bookings. Chart shows up to 31 days; table and CSV include every day.`;
+                el('sales-message').textContent=`Report updated. ${r.rows.length} bookings. Chart shows the latest 31 calendar days ending on the last recorded sale, including zero-sale days. Table and CSV include all recorded dates.`;
             }catch(error){el('sales-message').textContent=error.message;el('sales-export').disabled=true;}
         }
         async function load(){
@@ -75,5 +93,5 @@
         window.addEventListener('ts-auth-ready',()=>{if(allowed())load();else{version++;data=null;last=null;el('sales-export').disabled=true;for(const id of ['sales-days','sales-records','sales-chart','sales-categories'])el(id).innerHTML='';}});
         if(allowed())load();
     }
-    return {report,mount};
+    return {report,mount,salesChart,categoryRows};
 });

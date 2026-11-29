@@ -3,6 +3,22 @@ require_once __DIR__ . '/../shared/ui.php';
 ob_start();
 ?>
 
+<style>
+#notifs-list .ts-organizer-notification { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px; }
+#notifs-list .ts-organizer-notification > .flex { min-width: 0; }
+#notifs-list .ts-organizer-notification > .flex > div { min-width: 0; overflow-wrap: anywhere; }
+#notifs-list .ts-notification-actions { display: grid; grid-template-columns: 68px 92px 76px; align-items: center; gap: 12px; }
+#notifs-list .ts-notification-actions > span { display: flex; align-items: center; justify-content: center; min-width: 0; }
+#notifs-list .ts-notification-actions .ts-btn { width: 100%; margin: 0; white-space: nowrap; }
+@media (max-width: 760px) {
+    #notifs-list .ts-organizer-notification { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    #notifs-list .ts-notification-actions { justify-self: end; }
+}
+@media (max-width: 380px) {
+    #notifs-list .ts-notification-actions { grid-template-columns: 60px 84px 68px; gap: 6px; }
+}
+</style>
+
 <?=ts_page_head('Notifications', 'Event approval, ticket issuance, secondary-market and system updates for your organization.', '<button class="ts-btn ts-btn-secondary" id="mark-all-read-btn">Mark all as read</button>')?>
 <div class="ts-card ts-card-pad">
     <div class="ts-list" id="notifs-list">
@@ -56,7 +72,7 @@ window.addEventListener('ts-auth-ready', async () => {
                 const read = Boolean(n.read ?? n.isRead);
                 const notificationId = encodeURIComponent(n.id);
                 return `
-                    <div class="ts-list-item" style="${read ? 'opacity:0.6' : ''}">
+                    <div class="ts-list-item ts-organizer-notification" style="${read ? 'opacity:0.6' : ''}">
                         <div class="flex gap-12">
                             <span class="ts-kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></span>
                             <div>
@@ -65,9 +81,9 @@ window.addEventListener('ts-auth-ready', async () => {
                                 <div class="small muted mt-8">${esc(dateTime(n.createdAt))}</div>
                             </div>
                         </div>
-                        <div class="ts-table-actions">
-                            ${relatedLink(n)}
-                            ${!read ? `<button class="ts-btn ts-btn-secondary ts-btn-sm" type="button" data-mark-read="${notificationId}">Mark read</button>` : `<span class="small muted">Read</span>`}
+                        <div class="ts-notification-actions">
+                            <span>${relatedLink(n)}</span>
+                            <span>${!read ? `<button class="ts-btn ts-btn-secondary ts-btn-sm" type="button" data-mark-read="${notificationId}">Mark read</button>` : `<span class="small muted">Read</span>`}</span>
                             <button class="ts-btn ts-btn-secondary ts-btn-sm" type="button" data-delete-notification="${notificationId}">Delete</button>
                         </div>
                     </div>
