@@ -4,12 +4,11 @@ ob_start();
 ?>
 
 <div class="ts-profile-page ts-profile-staff">
-    <?=ts_profile_page_head('Administrator Profile', 'Manage your profile picture, account details and password.', 'Administrator')?>
+    <?=ts_profile_page_head('Administrator Profile', 'Manage your account details and review your account status.', 'Administrator')?>
     <div class="ts-profile-layout">
         <div class="ts-profile-column">
             <section class="ts-card ts-settings-card">
                 <?=ts_profile_card_head('Personal information', 'Keep your administrator profile up to date.', 'user')?>
-                <?=ts_profile_photo()?>
                 <div class="ts-auth-fields ts-profile-fields">
                     <div class="ts-field"><label class="ts-label" for="inp-name">Full name</label><input id="inp-name" class="ts-input" autocomplete="name" value=""></div>
                     <div class="ts-field"><label class="ts-label" for="inp-email">Email address</label><input id="inp-email" class="ts-input" value="" disabled></div>
@@ -19,10 +18,6 @@ ob_start();
             </section>
         </div>
         <div class="ts-profile-column">
-            <section class="ts-card ts-settings-card">
-                <?=ts_profile_card_head('Password &amp; security', 'Use your current password to choose a new one.', 'lock')?>
-                <?=ts_profile_password_form()?>
-            </section>
             <section class="ts-card ts-settings-card">
                 <?=ts_profile_card_head('Account status', 'Review your account and email verification.', 'shield')?>
                 <dl class="ts-profile-status-list">
