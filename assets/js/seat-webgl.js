@@ -64,7 +64,7 @@ function create({onContextLost} = {}) {
     }
     function build(next) {
         clear(); source = next; world = new THREE.Scene();
-        world.background = new THREE.Color('#0b1020');
+        world.background = new THREE.Color('#e8f2fc');
         // Camera-centred sky: fills the space around the venue in overview and seat view.
         // It has no lighting, fog, depth writes or pickable geometry.
         sky=addMesh(new THREE.SphereGeometry(1,32,16),new THREE.ShaderMaterial({
@@ -76,7 +76,7 @@ function create({onContextLost} = {}) {
                 void main(){
                     vec3 d=normalize(direction);
                     vec2 uv=vec2(atan(d.z,d.x)/6.2831853+.5,asin(clamp(d.y,-1.,1.))/3.14159265+.5);
-                    vec3 colour=mix(vec3(.065,.085,.16),vec3(.018,.027,.075),smoothstep(0.,.85,abs(d.y)));
+                    vec3 colour=mix(vec3(.88,.94,.99),vec3(.57,.73,.92),smoothstep(0.,.85,abs(d.y)));
                     float haze=pow(max(0.,1.-abs(d.y-.15)),8.)*.025;
                     colour+=vec3(.4,.25,.8)*haze;
                     vec2 grid=uv*vec2(320.,160.),cell=floor(grid);
@@ -90,7 +90,7 @@ function create({onContextLost} = {}) {
                 }`
         }));
         sky.renderOrder=-100;sky.frustumCulled=false;
-        world.fog = new THREE.Fog('#0b1020', source.radius * 2, source.radius * 6);
+        world.fog = new THREE.Fog('#e8f2fc', source.radius * 2, source.radius * 6);
         world.add(new THREE.HemisphereLight('#cedfff', '#222635', 2.2));
         const key = new THREE.DirectionalLight('#fff0df', 3.2);
         key.position.set(source.center[0] - source.radius * .4, source.radius, source.center[2] + source.radius * .3);
@@ -117,7 +117,7 @@ function create({onContextLost} = {}) {
         }
         ledCanvas = document.createElement('canvas'); ledCanvas.width = 1024; ledCanvas.height = 512;
         ledContext = ledCanvas.getContext('2d'); ledTexture = new THREE.CanvasTexture(ledCanvas); ledTexture.colorSpace = THREE.SRGBColorSpace;
-        const colours = {stage:'#19222c', wood:'#29313e', floor:'#333d4b', floorBase:'#171d28', backdrop:'#070b13', truss:'#84919d', support:'#4b5663', speaker:'#10151c', speakerGrille:'#343c47', woofer:'#06090e', dustCap:'#596472', trim:'#7c8d9c'};
+        const colours = {stage:'#19222c', wood:'#29313e', floor:'#dce5ed', floorBase:'#b5c5d4', backdrop:'#070b13', truss:'#84919d', support:'#4b5663', speaker:'#10151c', speakerGrille:'#343c47', woofer:'#06090e', dustCap:'#596472', trim:'#7c8d9c'};
         const kinds = new Map();
         for (const face of source.meshes.venueFaces) {
             // LED artwork supplies its own graphics; keep the physical stage's measured placement.
@@ -190,8 +190,8 @@ function create({onContextLost} = {}) {
             tiers.push({points:[p(a,y),p(b,y),p(b,y+tierHeight*.78),p(a,y+tierHeight*.78)]});
             rails.push({points:[p(a,y+tierHeight*.8),p(b,y+tierHeight*.8),p(b,y+tierHeight*.86),p(a,y+tierHeight*.86)]});
         }
-        addMesh(geometryFromFaces(tiers),standard('#272e40',.9),room);
-        addMesh(geometryFromFaces(rails),new THREE.MeshBasicMaterial({color:'#6c89b3'}),room);
+        addMesh(geometryFromFaces(tiers),standard('#cbd8e6',.9),room);
+        addMesh(geometryFromFaces(rails),new THREE.MeshBasicMaterial({color:'#95afcb'}),room);
         const points=[], colours=[];
         for(let i=0;i<2400;i++) {
             const a=i*2.399963,tier=i%4,r=1+tier*.035;

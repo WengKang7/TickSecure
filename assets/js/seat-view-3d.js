@@ -29,7 +29,7 @@
     // Decorative perimeter only: never adds seats, hit regions, or inventory IDs.
     function concertBackdrop(ctx, scene, camera, width, height, firstPerson) {
         const sky = ctx.createLinearGradient(0, 0, 0, height);
-        sky.addColorStop(0, '#070814'); sky.addColorStop(1, '#222035');
+        sky.addColorStop(0, '#b3cff0'); sky.addColorStop(1, '#edf5fc');
         ctx.fillStyle = sky; ctx.fillRect(0, 0, width, height);
         if (firstPerson) for (let i = 0; i < 85; i++) {
             ctx.fillStyle = i % 3 ? '#bab5dd70' : '#dcd8f5a0';
@@ -49,7 +49,7 @@
             panels.push({ screen, tier, depth: screen.reduce((s, p) => s + p.depth, 0) / screen.length });
         }
         panels.sort((a, b) => b.depth - a.depth);
-        for (const panel of panels) { polygon(ctx, panel.screen); ctx.fillStyle = panel.tier % 2 ? '#232032' : '#161622'; ctx.fill(); }
+        for (const panel of panels) { polygon(ctx, panel.screen); ctx.fillStyle = panel.tier % 2 ? '#d7e2ee' : '#c4d3e3'; ctx.fill(); }
         // Light points suggest a distant audience without asserting real seat positions.
         for (let i = 0; i < 700; i++) {
             const a = i * 2.39996, y = scale * (.05 + (i % 17) * .012);
@@ -153,7 +153,7 @@
                 const ys = points.map(p => p.y), glow = ctx.createLinearGradient(0, Math.min(...ys), 0, Math.max(...ys));
                 glow.addColorStop(0, state.concertTheme ? scene.branding.accent : '#10243b'); glow.addColorStop(.5, state.concertTheme ? '#4c3976' : '#20555e'); glow.addColorStop(1, state.concertTheme ? '#17243c' : '#101e30'); ctx.fillStyle = glow;
             } else if (face.kind === 'floor') {
-                const surface = ctx.createLinearGradient(0, 0, width, height); surface.addColorStop(0, state.concertTheme ? '#24283b' : firstPerson ? '#f1eee4' : '#f4f6f7'); surface.addColorStop(1, state.concertTheme ? '#111522' : firstPerson ? '#dddcd0' : '#d6dee2'); ctx.fillStyle = surface;
+                const surface = ctx.createLinearGradient(0, 0, width, height); surface.addColorStop(0, state.concertTheme ? '#e5edf5' : firstPerson ? '#f1eee4' : '#f4f6f7'); surface.addColorStop(1, state.concertTheme ? '#c4d3e1' : firstPerson ? '#dddcd0' : '#d6dee2'); ctx.fillStyle = surface;
             } else if (face.kind === 'chair' && face.points.length > 4 && seatSizes[face.seatIndex] >= 20) {
                 const ys = points.map(p => p.y), fabric = ctx.createLinearGradient(0, Math.min(...ys), 0, Math.max(...ys));
                 fabric.addColorStop(0, shade(color, light * 1.24)); fabric.addColorStop(.18, shade(color, light * 1.04)); fabric.addColorStop(1, shade(color, light * .79)); ctx.fillStyle = fabric;
