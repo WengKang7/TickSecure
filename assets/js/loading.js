@@ -3,6 +3,8 @@
     if (window.tsLoading) return;
     const tasks = new Set(), regions = new Set();
     let timer = null, navigationTimer = null, navigating = false;
+    let initialPhase = true, settleTimer = null;
+    let awaitingPage = document.readyState === 'loading', awaitingAuth = awaitingPage;
     const panel = document.createElement('div');
     panel.className = 'ts-app-loading'; panel.hidden = true;
     panel.setAttribute('data-ts-inline-feedback', '');
@@ -16,19 +18,22 @@
     const inlineBusy = () => [...document.querySelectorAll('[data-ts-inline-feedback][aria-busy="true"]')].some(visible);
     function render() {
         for (const node of regions) if (!node.isConnected || node.getAttribute('aria-busy') !== 'true' || !visible(node)) regions.delete(node);
-        const active = tasks.size > 0 || regions.size > 0 || navigating;
+        const initialBusy = tasks.size > 0 || regions.size > 0 || awaitingPage || awaitingAuth;
+        clearTimeout(settleTimer); settleTimer = null;
+        if (initialPhase && !initialBusy) settleTimer = setTimeout(() => { initialPhase = false; panel.hidden = true; }, 350);
+        const active = navigating || initialPhase && initialBusy;
         if (!active || document.hidden || inlineBusy()) {
             clearTimeout(timer); timer = null; panel.hidden = true; return;
         }
         if (!panel.hidden || timer !== null) return;
-        timer = setTimeout(() => { timer = null; if (!document.hidden && !inlineBusy() && (tasks.size || regions.size || navigating)) panel.hidden = false; }, 180);
+        timer = setTimeout(() => { timer = null; if (!document.hidden && !inlineBusy() && (navigating || initialPhase && (tasks.size || regions.size || awaitingPage || awaitingAuth))) panel.hidden = false; }, 180);
     }
     function begin() {
         const task = {}; tasks.add(task); render();
         let ended = false;
         return () => { if (!ended) { ended = true; tasks.delete(task); render(); } };
     }
-    window.tsLoading = { begin };
+    window.tsLoading = { begin, get initial() { return initialPhase; } };
     const ignoreRequest = input => {
         try {
             const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url, window.location.href);
@@ -65,7 +70,7 @@
         if (node.matches('button,input[type="submit"],a[role="button"]')) {
             const active = node.getAttribute('aria-busy') === 'true'
                 || (node.disabled || node.getAttribute('aria-disabled') === 'true') && working.test((node.value || node.textContent || '').trim());
-            if (active) node.setAttribute('data-ts-loading', 'true'); else node.removeAttribute('data-ts-loading');
+            if (active && initialPhase) node.setAttribute('data-ts-loading', 'true'); else node.removeAttribute('data-ts-loading');
         }
     }
     function inspectTree(root) {
@@ -102,6 +107,11 @@
         queueMicrotask(() => { if (!event.defaultPrevented && (!event.target.target || event.target.target === '_self')) navigation(); });
     });
     document.addEventListener('visibilitychange', render);
+    window.addEventListener('load', () => { awaitingPage = false; render(); });
+    window.addEventListener('ts-auth-ready', () => { awaitingAuth = false; render(); });
+    // A failed connection must never leave the page permanently blurred.
+    setTimeout(() => { initialPhase = false; awaitingPage = awaitingAuth = false; clearTimeout(timer); timer = null; panel.hidden = true; }, 20000);
+    render();
     window.addEventListener('pageshow', () => { navigating = false; clearTimeout(navigationTimer); inspectTree(document.body); render(); });
-    window.addEventListener('pagehide', () => { navigating = false; tasks.clear(); regions.clear(); clearTimeout(navigationTimer); clearTimeout(timer); timer = null; panel.hidden = true; });
+    window.addEventListener('pagehide', () => { initialPhase = false; navigating = false; tasks.clear(); regions.clear(); clearTimeout(settleTimer); clearTimeout(navigationTimer); clearTimeout(timer); timer = null; panel.hidden = true; });
 })();

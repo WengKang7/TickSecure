@@ -8,7 +8,7 @@ import { invokeTrustedBackend, usingLocalPhpBackend } from './backend-client.js?
 import {
     collection, doc, addDoc, setDoc, getDoc, getDocs,
     updateDoc, deleteDoc, deleteField, query, where, orderBy, limit,
-    writeBatch, runTransaction, increment, arrayUnion, arrayRemove, getCountFromServer
+    writeBatch, runTransaction, increment, arrayUnion, arrayRemove, getCountFromServer, onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 import {
     ref
@@ -301,6 +301,13 @@ export const AuditService = {
 // NOTIFICATION SERVICE
 // ============================================================
 export const NotificationService = {
+    watchSeatOffers(callback) {
+        const owner = uid();
+        return onSnapshot(query(collection(db, 'Notifications'), where('recipientUid', '==', owner), where('read', '==', false)), snapshot => {
+            if (auth.currentUser?.uid !== owner) return;
+            if (snapshot.docChanges().some(change => change.type !== 'removed' && change.doc.data().type === 'seat_waitlist' && Number(change.doc.data().emailExpiresAt) * 1000 > Date.now())) callback();
+        }, () => { /* The existing ten-second poll remains available. */ });
+    },
     async getSeatOffers() {
         if (window.tsFirebase?.emulator?.enabled === true) return [];
         const result = await invokeTrustedBackend({}, { name: 'getSeatWaitlistOffers', backend: 'php' });

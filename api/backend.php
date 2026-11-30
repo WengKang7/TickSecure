@@ -994,6 +994,14 @@ function backend_release_seat_reservation(FirebaseAdminRest $firebase, string $u
         return $releasedCount;
     });
 
+    // Issue the next queued offer now; polling remains a recovery path.
+    if ($released > 0) foreach ($seatIds as $seatId) {
+        try {
+            $seat = $firebase->getDocument('EventSeats', $seatId);
+            if ($seat && ($seat['eventId'] ?? '') === $eventId && !empty($seat['hasWaitlist']))
+                waitlist_advance($firebase, $eventId, $seatId);
+        } catch (Throwable) { error_log('Seat released; waiting-list advancement will retry on refresh.'); }
+    }
     return ['released' => $released];
 }
 

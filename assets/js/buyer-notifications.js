@@ -12,6 +12,7 @@
         return element;
     };
     const seenOffers = new Set();
+    let stopSeatOffers = null, pendingOfferRefresh = false;
     let offerDialogOpen = false;
     const current = (v, uid) => version === v && owner === uid && window.tsCurrentUser?.uid === uid && window.tsCurrentUser?.role === 'buyer';
     async function showOffer(offers, v, uid) {
@@ -125,7 +126,7 @@
             setError('Could not load your notifications. Check your connection, then select Refresh to try again.');
             if (status) status.textContent = 'Notifications could not refresh.';
             if (container && !items.length) container.replaceChildren(node('p', 'secondary ts-card-pad', 'Your notifications are temporarily unavailable.'));
-        } finally { if (current(v, uid)) { loading = false; controls(); } }
+        } finally { if (current(v, uid)) { loading = false; controls(); if (pendingOfferRefresh) { pendingOfferRefresh = false; load(); } } }
     }
     async function mutate(action, item) {
         if (!owner || busy || loading) return;
@@ -145,10 +146,16 @@
         const profile = event?.detail !== undefined ? event.detail : window.tsCurrentUser;
         const uid = profile?.role === 'buyer' ? profile.uid : null;
         if (uid && uid === owner) return;
+        stopSeatOffers?.(); stopSeatOffers = null; pendingOfferRefresh = false;
         version++; owner = uid || null; busy = loading = false; items = []; clearInterval(timer); timer = null; setBadge(0); setError(''); controls();
         if (container) container.replaceChildren(node('p', 'secondary ts-card-pad', owner ? 'Loading your notifications...' : 'Sign in to view your notifications.'));
         if (!owner) { if (status) status.textContent = ''; return; }
-        load(); timer = setInterval(load, 30000);
+        load(); timer = setInterval(load, 10000);
+        stopSeatOffers = window.tsNotifications?.watchSeatOffers?.(() => {
+            if (owner !== uid || document.hidden) return;
+            if (loading) pendingOfferRefresh = true; else load();
+            window.dispatchEvent(new Event('ts-seat-offer-refresh'));
+        }) || null;
     }
     refreshButton?.addEventListener('click', load);
     markAll?.addEventListener('click', () => mutate('all'));
@@ -156,7 +163,7 @@
     window.addEventListener('ts-profile-updated', ready);
     window.addEventListener('load', load);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
-    window.addEventListener('pagehide', () => { version++; loading = false; clearInterval(timer); timer = null; });
+    window.addEventListener('pagehide', () => { stopSeatOffers?.(); stopSeatOffers = null; version++; loading = false; clearInterval(timer); timer = null; });
     window.addEventListener('pageshow', event => { if (event.persisted) { owner = null; ready(); } });
     if (window.tsCurrentUser !== undefined) ready();
 })();

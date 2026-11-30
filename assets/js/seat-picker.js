@@ -95,8 +95,18 @@
         if(busy || (!leave && selectionLocked()) || quantity!==1 || !uid)return;
         const member=model?.seats.find(seat=>seat.waitlistPosition || seat.waitlistOffer);
         const id=leave?member?.id:el('picker-waitlist-seat').value;if(!id)return;
-        const actionVersion=version;busy=true;renderWaitlist();
-        try{await window.tsSeats.seatWaitlist(eventId,id,leave);if(actionVersion===version)error('');}
+        const actionVersion=version, actionUid=uid;busy=true;renderWaitlist();
+        try {
+            const result=await window.tsSeats.seatWaitlist(eventId,id,leave);
+            if(actionVersion===version && actionUid===window.tsCurrentUser?.uid) {
+                error('');
+                if(!leave && result?.joined) {
+                    const seat=model?.seats.find(item=>item.id===id);
+                    const position=Number.isInteger(result.position) && result.position>0 ? ` Your queue position is ${result.position}.` : '';
+                    window.tsShowToast?.(`Successfully joined the waiting list${seat ? ' for '+seatName(seat) : ''}.${position} We’ll alert you when the seat is offered to you.`, 'success');
+                }
+            }
+        }
         catch(failure){if(actionVersion===version)error(failure.message||'Could not update the waiting list.');}
         finally{if(actionVersion===version){busy=false;await load();renderWaitlist();}}
     }
@@ -344,6 +354,7 @@
         }, 1000);
     }
     const refresh = () => { if (!document.hidden) load(); };
+    window.addEventListener('ts-seat-offer-refresh', refresh);
     let refreshInterval = setInterval(refresh, 30000);
     window.addEventListener('ts-auth-ready', ready); window.addEventListener('pagehide', () => { clearInterval(interval); clearInterval(refreshInterval); view3D?.dispose(); view3D = null; });
     window.addEventListener('pageshow', event => { if (event.persisted) { leavingByBack = false; backGuard = !!window.history?.state?.tsSeatPickerGuard; refreshInterval = setInterval(refresh, 30000); uid = null; ready(); } });

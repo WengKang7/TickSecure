@@ -80,3 +80,17 @@ test('the loading indicator ignores its own mutations to avoid observer feedback
     Object.defineProperty(p.panel,'hidden',{get:()=>value,set:next=>{value=next;writes++;}});
     p.mutate(p.panel);assert.equal(writes,0);
 });
+
+test('background fetches and busy regions stay quiet after initial page load settles',async()=>{
+    let resolve;
+    const p=app(()=>new Promise(done=>{resolve=done;}));
+    p.tick(350);assert.equal(p.window.tsLoading.initial,false);
+    const request=p.window.fetch('/api/background-refresh');p.tick();assert.equal(p.panel.hidden,true);
+    const region=new Element();p.body.append(region);region.setAttribute('aria-busy','true');p.mutate(region);p.tick();assert.equal(p.panel.hidden,true);
+    resolve({ok:true});await request;assert.equal(p.panel.hidden,true);
+});
+
+test('stalled initial load has a bounded overlay and cannot trap the page',()=>{
+    const p=app(()=>new Promise(()=>{}));p.window.fetch('/api/stalled');p.tick();assert.equal(p.panel.hidden,false);
+    p.tick(20000);assert.equal(p.panel.hidden,true);assert.equal(p.window.tsLoading.initial,false);
+});

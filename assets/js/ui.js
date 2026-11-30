@@ -80,6 +80,9 @@
   }
   window.tsShowToast = (message, kind = 'success', key = Symbol()) => {
     dismiss(key);
+    // Page loading uses the centred overlay; periodic reads need no toast.
+    if (window.tsLoading && ['processing', 'info'].includes(kind)
+      && /^(loading|checking|refreshing|connecting|opening)\b/i.test(String(message || '').trim())) return;
     if (!String(message || '').trim()) return;
     const notice = document.createElement('div');
     notice.className = 'ts-feedback-toast';
