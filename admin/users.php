@@ -17,7 +17,9 @@ ob_start();
 
 <?=ts_page_head($listTitle, $listSubtitle, '<button id="users-print" class="ts-btn ts-btn-secondary" type="button" disabled>Print</button> <button id="users-export" class="ts-btn ts-btn-secondary" type="button" disabled>'.ts_icon('download').' Export CSV</button>')?>
 <div class="ts-card">
+    <?php if ($isOrganizerList): ?>
     <div class="ts-card-pad"><a class="ts-btn ts-btn-primary" href="account-edit.php">Create account</a></div>
+    <?php endif; ?>
     <div class="ts-filter-bar ts-user-filters">
         <div class="ts-input-wrap ts-search">
             <?=ts_icon('search')?><input id="user-search" class="ts-input" type="search" aria-label="Search users by name or email" placeholder="Search name or email">
