@@ -34,11 +34,17 @@ function operation(projectId, settings, record, history, artifact, fail) {
 
 function verifyTransaction(tx, receipt, block, height, expected, settings, artifact, fail) {
     if (!tx) fail('unavailable', 'The transaction is not visible to the Sepolia provider yet. Retry verification with the same hash.');
-    if (lower(tx.to) !== expected.contractAddress || lower(tx.from) !== lower(expected.actorWallet)
-        || lower(tx.input || tx.data) !== expected.calldata || BigInt(tx.value || '0x0') !== 0n)
+    const wrapped = lower(tx.to) !== expected.contractAddress;
+    const input = lower(tx.input || tx.data), calldata = lower(expected.calldata);
+    // A wrapper is accepted only with a successful canonical receipt and the
+    // exact ticket-contract event below; embedded bytes alone prove nothing.
+    const offset = wrapped ? input.slice(2).indexOf(calldata.slice(2)) : -1;
+    if (lower(tx.from) !== lower(expected.actorWallet) || !/^0x[0-9a-f]{8,}$/.test(calldata)
+        || (wrapped ? offset < 0 || offset % 2 !== 0 : input !== calldata) || BigInt(tx.value || '0x0') !== 0n)
         fail('invalid-argument', 'This transaction does not match the selected ticket operation.');
+    if (wrapped && receipt?.status !== '0x1') fail('unavailable', 'This wallet transaction needs a successful receipt before it can be verified. Retry the same hash without resubmitting.');
     if (!receipt) return { status: 'SUBMITTED', confirmations: 0 };
-    if (lower(receipt.transactionHash) !== lower(tx.hash) || lower(receipt.to) !== expected.contractAddress
+    if (lower(receipt.transactionHash) !== lower(tx.hash) || lower(receipt.to) !== lower(tx.to)
         || lower(receipt.from) !== lower(expected.actorWallet)) fail('invalid-argument', 'The transaction receipt does not match.');
     if (!block || lower(block.hash) !== lower(receipt.blockHash)) fail('unavailable', 'The receipt is not in the current canonical chain. Retry verification.');
     const confirmations = Math.max(0, Number(BigInt(height) - BigInt(receipt.blockNumber) + 1n));

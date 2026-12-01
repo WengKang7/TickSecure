@@ -73,7 +73,17 @@ function createBlockchainService(db,{projectId,rpc=sepoliaRpc,fail,signer=signin
             await responsible(uid,data.recordId);
             const hash=txHash(data.transactionHash);
             const {tx,receipt,block,height}=await canonicalReceipt(hash);if(!tx)fail('unavailable','This hash is not visible yet. Verify it again without resubmitting.');
-            const authorization=await read('BlockchainAuthorizations',policy.hash(policy.lower(tx.input||tx.data)).slice(2));
+            let authorization=await read('BlockchainAuthorizations',policy.hash(policy.lower(tx.input||tx.data)).slice(2));
+            if(!authorization){
+                // Wallet batching wraps the authorized call in outer calldata.
+                // Select only an authorization issued for this exact actor/record.
+                const input=policy.lower(tx.input||tx.data);
+                const candidates=(await query('BlockchainAuthorizations','recordId',data.recordId)).filter(a=>{
+                    const call=policy.lower(a.calldata),offset=input.slice(2).indexOf(call.slice(2));
+                    return a.actorUid===uid && /^0x[0-9a-f]{8,}$/.test(call) && offset>=0 && offset%2===0;
+                });
+                if(candidates.length===1)authorization=candidates[0];
+            }
             if(!authorization||authorization.actorUid!==uid||authorization.recordId!==data.recordId)fail('permission-denied','This transaction was not authorized for your ticket operation.');
             const {config,record,expected,settingsId,organizerUid,ticket:originalTicket}=await context(uid,data.recordId,{hash,contractAddress:authorization.contractAddress});await chain(config);
             if(authorization.recordHash!==expected.recordHash
