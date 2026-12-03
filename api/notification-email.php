@@ -87,7 +87,6 @@ function notification_email_payload(array $config, array $job, array $account, s
         . '<tr><td><p style="color:#7028f4;font-weight:700;font-size:22px;margin:0 0 28px">ticksecure</p>'
         . '<h1 style="font-size:24px;line-height:1.3">' . $escape($title) . '</h1><p>' . $escape($greeting) . '</p>'
         . '<p style="font-size:16px;line-height:1.6;white-space:pre-line">' . $escape($message) . '</p>'
-        . '<p style="margin:28px 0"><a href="' . $escape($url) . '" style="display:inline-block;background:#111;color:#fff;text-decoration:none;padding:14px 22px;border-radius:9px">View update</a></p>'
         . '<p style="font-size:13px;color:#687080;line-height:1.5">Sign in to TickSecure to see the latest status. This email does not complete payment, NFT setup or a seat reservation.</p>'
         . '</td></tr></table></td></tr></table></body></html>';
     return ['sender' => ['name' => 'TickSecure', 'email' => $config['fromEmail']],

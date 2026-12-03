@@ -12,7 +12,7 @@ ob_start();
         <div class="ts-category-plan-header">
             <div>
                 <div class="ts-card-title">Assign ticket categories</div>
-                <div class="ts-card-sub">Click seats or drag a box to select a group. Use a range for exact numbering.</div>
+                <div class="ts-card-sub">Click seats or drag a box to select a group. Hold Ctrl (Command on Mac) while dragging another box to keep previous selections. Use a range for exact numbering.</div>
             </div>
             <div class="ts-category-plan-actions">
                 <?= ts_status('Active', 'success') ?>

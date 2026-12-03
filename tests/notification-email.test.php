@@ -69,6 +69,7 @@ $tests['mail resolves verified Firebase Auth address and escapes text; duplicate
     $delivery = new NotificationEmailDelivery($db, $config, static function ($c, $payload) use (&$calls, &$sent): array { $calls++;$sent = $payload;return ['status' => 201, 'id' => 'provider-1']; }, static fn () => $now);
     check($delivery->process('n1') === 'ACCEPTED', 'accepted outcome');$delivery->process('n1');
     check($calls === 1, 'one send only');check($sent['to'][0]['email'] === 'buyer@gmail.com', 'Auth destination wins');
+    check(!str_contains($sent['htmlContent'], 'View update') && !str_contains($sent['htmlContent'], '<a '), 'notification email has no action button');
     check(str_contains($sent['htmlContent'], '&lt;script&gt;test&lt;/script&gt;') && !str_contains($sent['htmlContent'], '<script>'), 'HTML escaped');
     check(!isset($db->records['EmailOutbox/n1']['notification']['faceImage']) && !isset($db->records['EmailOutbox/n1']['notification']['qr']), 'sensitive unrelated fields omitted');
 };

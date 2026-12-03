@@ -16,7 +16,7 @@
             if (options.editTool === 'add') { event.preventDefault(); options.onAddSeat?.(origin, page); return; }
             if (options.editTool === 'stage') { event.preventDefault(); options.onStagePoint?.(origin, page); return; }
             const type = options.editTool === 'pan' ? 'pan' : marker && !options.selectionOnly ? 'move' : 'box';
-            gesture = { type, origin, initial: viewport(), id: marker?.getAttribute('data-seat-id'), section: event.target.closest?.('[data-section-id]'), append: event.shiftKey, moved: false, pointerId: event.pointerId };
+            gesture = { type, origin, initial: viewport(), id: marker?.getAttribute('data-seat-id'), section: event.target.closest?.('[data-section-id]'), append: event.ctrlKey || event.metaKey || event.shiftKey, moved: false, pointerId: event.pointerId };
             if (type === 'box') {
                 const box = document.createElementNS(ns, 'rect'); box.setAttribute('class', 'ts-seat-marquee'); box.setAttribute('pointer-events', 'none');
                 box.setAttribute('x', origin.x); box.setAttribute('y', origin.y); box.setAttribute('width', 0); box.setAttribute('height', 0); svg.appendChild(box); gesture.box = box;

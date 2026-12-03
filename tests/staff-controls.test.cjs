@@ -59,6 +59,14 @@ test('audit date/role/activity filters combine and exports every filtered record
     assert.equal(p.config.csv(Array.from({length:45},()=>record)).length,46);
 });
 
+test('attendee entry date, weekday and time come from successful check-in in Malaysia time',()=>{
+ const p=list('attendees');
+ const html=p.config.row({status:'USED',usedAt:'2026-12-02T16:30:00Z'});
+ assert.equal(p.config.columns,10);assert.match(html,/03 Dec 2026/);assert.match(html,/Thursday/);assert.match(html,/12:30:00 am/i);
+ assert.match(p.config.row({status:'USED'}),/Not recorded/);
+ assert.doesNotMatch(p.config.row({status:'VALID',usedAt:'2026-12-02T16:30:00Z'}),/03 Dec 2026/);
+});
+
 test('table controls paginate, filter, disable export on failure and discard late signed-out responses',async()=>{
     let panelActive=false;
     const panel={classList:{contains:()=>panelActive}};

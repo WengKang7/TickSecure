@@ -36,3 +36,12 @@ test('organizer seat taps retain the current selection; dragging across seats se
     assert.ok(Math.abs(box.width - 20) < 1e-8); assert.equal(box.height, 30);
     assert.equal(append, false); assert.equal(page, 1);
 });
+
+test('Ctrl, Command and Shift marquee selections append rather than clearing prior seat groups',()=>{
+ for(const modifier of ['ctrlKey','metaKey','shiftKey']){
+  const p=setup('select',{selectionOnly:true});
+  p.handlers.pointerdown({button:0,pointerId:1,clientX:100,clientY:100,[modifier]:true,target:{closest:()=>null},preventDefault(){}});
+  p.pointer('pointermove',300,400,false);p.pointer('pointerup',300,400,false);
+  assert.equal(p.calls[0][1],true,modifier+' preserves the previous group');
+ }
+});
